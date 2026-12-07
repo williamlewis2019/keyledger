@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "keyledger"
-version = "0.1.0"
+version = "0.1.1"
 description = "Post-quantum readiness inventory for SSH keys, GPG keys and X.509 certificates"
 readme = "README.md"
 requires-python = ">=3.10"

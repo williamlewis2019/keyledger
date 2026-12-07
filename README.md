@@ -10,7 +10,7 @@
 ```console
 $ keyledger
 
-KeyLedger  v0.1.0  7 assets  7 files  readiness 50%
+KeyLedger  v0.1.1  7 assets  7 files  readiness 50%
 
   RISK      SCOPE     ALGORITHM     BITS  EXPIRES  ASSET
   HIGH      owned     ECDSA P-256   256   -        ~/.ssh/known_hosts [111.91.17.248]
