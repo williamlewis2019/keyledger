@@ -151,5 +151,64 @@ class ReadinessCapTests(unittest.TestCase):
         self.assertEqual(scores, sorted(scores, reverse=True), scores)
 
 
+class DeduplicationTests(unittest.TestCase):
+    """One key is one asset, no matter how many files mention it."""
+
+    def setUp(self):
+        import shutil
+        import subprocess
+        import tempfile
+        from pathlib import Path
+
+        if not shutil.which("ssh-keygen"):
+            self.skipTest("ssh-keygen not available")
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.key = self.dir / "id_ed25519"
+        subprocess.run(
+            ["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-C", "c", "-f", str(self.key)],
+            check=True,
+            capture_output=True,
+        )
+        self.pub = (self.dir / "id_ed25519.pub").read_text(encoding="utf-8").split()
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_private_public_and_authorized_keys_collapse_to_one(self):
+        from keyledger import inventory
+
+        (self.dir / "authorized_keys").write_text(
+            "%s %s me@laptop\n" % (self.pub[0], self.pub[1]), encoding="utf-8"
+        )
+        result = inventory.scan([self.dir], include_gpg=False)
+        self.assertEqual(len(result.assets), 1)
+        asset = result.assets[0]
+        self.assertEqual(asset.kind, "ssh-private")
+        self.assertEqual(len(asset.meta["also_at"]), 2)
+
+    def test_known_hosts_entry_is_never_merged_with_a_local_key(self):
+        """A pinned host key describes the remote party, not your asset."""
+        from keyledger import inventory
+
+        (self.dir / "known_hosts").write_text(
+            "server.example %s %s\n" % (self.pub[0], self.pub[1]), encoding="utf-8"
+        )
+        result = inventory.scan([self.dir], include_gpg=False)
+        kinds = sorted(asset.kind for asset in result.assets)
+        self.assertIn("known-host", kinds)
+        self.assertIn("ssh-private", kinds)
+
+    def test_collapsing_never_hides_a_worse_verdict(self):
+        from keyledger import inventory
+        from keyledger.model import Asset
+
+        good = Asset(path="a", kind="ssh-public", fingerprint="FP", risk="none")
+        bad = Asset(path="b", kind="ssh-private", fingerprint="FP", risk="critical")
+        merged = inventory._dedupe([good, bad])
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(merged[0].risk, "critical")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

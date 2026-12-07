@@ -85,6 +85,12 @@ def _asset_label(asset) -> str:
         if first.startswith("|1|"):
             first = "hashed"
         label += " [" + first + "]"
+
+    also = (asset.meta or {}).get("also_at") or []
+    if also:
+        # Say out loud that one key lives in several places: the reader may
+        # think they have four findings when they have one key to rotate.
+        label += "  +%d more" % len(also)
     return label
 
 
@@ -496,6 +502,26 @@ def _sarif_level(risk: str) -> str:
 
 
 def _sarif_uri(path: str) -> str:
+    """A URI GitHub can resolve.
+
+    SARIF consumers need a real path or a path relative to %SRCROOT%; "~" is
+    not a path component they expand, so a tilde-prefixed URI silently fails to
+    locate the file and the finding shows up unanchored.  Forward slashes are
+    required by the spec.
+    """
     if path.startswith("gpg:"):
         return path
-    return _display_path(path)
+
+    resolved = Path(path)
+    try:
+        root = Path.cwd().resolve()
+        resolved_abs = resolved.resolve()
+        return resolved_abs.relative_to(root).as_posix()
+    except (OSError, ValueError):
+        pass
+
+    home = Path.home()
+    try:
+        return Path("~/").joinpath(resolved.relative_to(home)).as_posix()
+    except ValueError:
+        return resolved.as_posix()

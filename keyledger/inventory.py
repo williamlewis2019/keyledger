@@ -11,7 +11,7 @@ import subprocess
 from pathlib import Path
 
 from . import policy, sshkey, x509
-from .model import Asset, Inventory
+from .model import Asset, Inventory, risk_rank
 
 __all__ = [
     "default_roots",
@@ -433,6 +433,9 @@ def scan(
     exclude = exclude or []
     explicit = roots is not None
     roots = roots if roots else default_roots()
+    # Accept str as well as Path: the CLI converts, but a library caller
+    # passing a string is the most natural thing in the world.
+    roots = [root if isinstance(root, Path) else Path(root) for root in roots]
 
     # The OpenPGP keyring is machine-level, not path-level: only include it on
     # a default scan, never when the caller named specific paths.
@@ -487,37 +490,69 @@ def scan(
     return inventory
 
 
+#: When the same key shows up in several places, the most actionable location
+#: wins: a private key can be rotated, an authorized_keys entry can be removed,
+#: a pinned host key can be re-pinned.
+_KIND_PRIORITY = {
+    "ssh-private": 0,
+    "x509": 1,
+    "spki": 2,
+    "ssh-public": 3,
+    "authorized_keys": 4,
+    "known-host": 5,
+    "gpg": 6,
+}
+
+
 def _dedupe(assets: list[Asset]) -> list[Asset]:
-    """Drop repeats caused by the same key appearing more than once.
+    """Collapse the same key appearing in more than one place.
 
-    A ``.pub`` file next to its private key is a copy, not a second asset: the
-    private key is the thing that needs migrating.  Anything else with a
-    distinct path stays, because location is part of the inventory.
+    One Ed25519 key is one thing to migrate, even when it is simultaneously a
+    private key, a pinned host key, and an authorized_keys entry.  Counting it
+    three times would weight that key three times in the readiness score and
+    inflate the asset count.  The surviving entry keeps the highest-priority
+    kind and records the other locations in ``meta["also_at"]``.
     """
-    private_keys = {
-        (asset.path, asset.fingerprint)
-        for asset in assets
-        if asset.kind == "ssh-private"
-    }
+    by_fingerprint: dict[str, Asset] = {}
+    ordered: list[Asset] = []
 
-    seen: set[tuple] = set()
-    unique: list[Asset] = []
     for asset in assets:
-        if asset.kind == "ssh-public" and asset.path.endswith(".pub"):
-            twin = (asset.path[: -len(".pub")], asset.fingerprint)
-            if twin in private_keys:
-                continue  # the private key is the asset that must be migrated
-
-        marker = (
-            (asset.kind, asset.fingerprint, asset.path)
-            if asset.fingerprint
-            else (asset.kind, asset.path, asset.algorithm, asset.bits)
-        )
-        if marker in seen:
+        if not asset.fingerprint:
+            ordered.append(asset)
             continue
-        seen.add(marker)
-        unique.append(asset)
-    return unique
+
+        existing = by_fingerprint.get(asset.fingerprint)
+        if existing is None:
+            by_fingerprint[asset.fingerprint] = asset
+            ordered.append(asset)
+            continue
+
+        # A known_hosts entry records the identity of a *remote* party, so it
+        # is never the same asset as a local key -- even when the fingerprint
+        # matches, which only means the remote host is this machine.  Keeping
+        # them apart costs a duplicate line; merging them would silently drop
+        # a trust pin the reader needs to see.
+        if "known-host" in (existing.kind, asset.kind) and existing.kind != asset.kind:
+            ordered.append(asset)
+            continue
+
+        keep, drop = existing, asset
+        if _KIND_PRIORITY.get(drop.kind, 99) < _KIND_PRIORITY.get(keep.kind, 99):
+            keep, drop = asset, existing
+            # Replace in place so ordering is stable.
+            ordered[ordered.index(existing)] = keep
+            by_fingerprint[asset.fingerprint] = keep
+
+        also = keep.meta.setdefault("also_at", [])
+        also.append({"path": drop.path, "kind": drop.kind})
+        # Never let collapsing hide a worse verdict.
+        if risk_rank(drop.risk) < risk_rank(keep.risk):
+            keep.risk = drop.risk
+            keep.pqc = drop.pqc
+            keep.reason = drop.reason
+            keep.action = drop.action
+
+    return ordered
 
 
 def _dispatch(path: Path, kind: str, inventory: Inventory):

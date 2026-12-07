@@ -164,6 +164,23 @@ class CliTests(unittest.TestCase):
                 root = ET.fromstring(svg)  # raises on malformed XML
                 self.assertEqual(root.get("aria-label"), "%s: %s" % (label, message))
 
+
+    def test_sarif_uris_are_resolvable(self):
+        """GitHub cannot resolve a "~" prefix or a Windows backslash."""
+        result = run("scan", str(FIXTURES), "--sarif", "--no-transport")
+        payload = json.loads(result.stdout)
+        for item in payload["runs"][0]["results"]:
+            uri = item["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+            self.assertNotIn("~", uri, uri)
+            self.assertNotIn(chr(92), uri, uri)
+
+    def test_library_accepts_string_paths(self):
+        """scan(["dir"]) must not blow up because the caller passed a str."""
+        from keyledger import inventory
+
+        result = inventory.scan([str(FIXTURES)], include_gpg=False)
+        self.assertGreater(len(result.assets), 0)
+
     def test_bare_path_implies_scan(self):
         result = run(str(FIXTURES), "--no-transport")
         self.assertEqual(result.returncode, 0, result.stderr)
