@@ -94,6 +94,23 @@ $ keyledger scan ~/.ssh
             EdDSA is quantum-vulnerable but has no known classical weakness
 ```
 
+**Verify it yourself.** A passphrase-protected key identifies itself even though `ssh-keygen` refuses to open it:
+
+```console
+$ ssh-keygen -q -t ed25519 -N 'a passphrase' -f /tmp/demo_key
+$ ssh-keygen -y -P '' -f /tmp/demo_key
+Load key "/tmp/demo_key": incorrect passphrase supplied to decrypt private key   # exit 255
+
+$ keyledger scan /tmp --json --no-transport | grep fingerprint
+"SHA256:wOoHSalrfCNDxR9ImzteBJDj+PT++M3H0ZOzTk/q65A"
+
+$ ssh-keygen -y -P 'a passphrase' -f /tmp/demo_key > /tmp/real.pub
+$ ssh-keygen -l -f /tmp/real.pub
+256 SHA256:wOoHSalrfCNDxR9ImzteBJDj+PT++M3H0ZOzTk/q65A                                # identical
+```
+
+The fingerprints match because the public half was never encrypted. This is not a vulnerability — it is documented in `PROTOCOL.key` and has been the format's behaviour since OpenSSH 6.5. It does mean an encrypted key still names itself, which is why an inventory tool can run on a production host without holding a secret, and why `chmod 600` matters for identity as well as secrecy.
+
 ## The scoring model
 
 `ready` is reserved for NIST post-quantum algorithms — **ML-KEM** (FIPS 203), **ML-DSA** (FIPS 204), **SLH-DSA** (FIPS 205). Everything else is `vulnerable`, including Ed25519. Saying "Ed25519 is fine" because it has no classical weakness is the most common mistake in this space; it is exactly as broken by Shor's algorithm as RSA.
