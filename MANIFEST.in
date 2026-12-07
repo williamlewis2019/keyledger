@@ -1,0 +1,12 @@
+# Ship the tests and their fixtures in the sdist so that a source distribution
+# can be verified with `python -m unittest discover -s tests` straight after
+# unpacking.  Fixtures are public test certificates only -- no private keys.
+include LICENSE
+include README.md
+include CHANGELOG.md
+include CONTRIBUTING.md
+include SECURITY.md
+recursive-include tests *.py
+recursive-include tests/fixtures *.crt
+recursive-exclude tests/fixtures *.pem *.key *.pub
+global-exclude *.py[cod] __pycache__/* .DS_Store

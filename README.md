@@ -1,5 +1,10 @@
 # KeyLedger
 
+[![PyPI](https://img.shields.io/pypi/v/keyledger.svg)](https://pypi.org/project/keyledger/)
+[![Python](https://img.shields.io/pypi/pyversions/keyledger.svg)](https://pypi.org/project/keyledger/)
+[![CI](https://github.com/williamlewis2019/keyledger/actions/workflows/ci.yml/badge.svg)](https://github.com/williamlewis2019/keyledger/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Find out which of your keys and certificates will be broken by a quantum computer — and which to replace first.**
 
 ```console

@@ -8,8 +8,9 @@ version = "0.1.0"
 description = "Post-quantum readiness inventory for SSH keys, GPG keys and X.509 certificates"
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
-authors = [{ name = "KeyLedger contributors" }]
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "William Lewis", email = "franklinlewis013@gmail.com" }]
 keywords = [
     "post-quantum",
     "pqc",
@@ -25,7 +26,6 @@ classifiers = [
     "Environment :: Console",
     "Intended Audience :: System Administrators",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
@@ -44,12 +44,19 @@ dev = ["pytest>=7", "ruff>=0.5", "mypy>=1.8"]
 keyledger = "keyledger.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/keyledger/keyledger"
-Issues = "https://github.com/keyledger/keyledger/issues"
-Changelog = "https://github.com/keyledger/keyledger/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/williamlewis2019/keyledger"
+Documentation = "https://github.com/williamlewis2019/keyledger#readme"
+Repository = "https://github.com/williamlewis2019/keyledger"
+Issues = "https://github.com/williamlewis2019/keyledger/issues"
+Changelog = "https://github.com/williamlewis2019/keyledger/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 packages = ["keyledger"]
+
+[tool.setuptools.exclude-package-data]
+# Tests are shipped in the sdist so a source checkout can be verified, but
+# never in the wheel.
+"*" = ["*.pyc", "__pycache__/*"]
 
 [tool.ruff]
 line-length = 100
@@ -72,3 +79,5 @@ no_implicit_optional = true
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+[tool.setuptools.package-data]
+keyledger = ["py.typed"]
