@@ -94,12 +94,14 @@ KeyLedger  v0.1.0  7 assets  7 files  readiness 50%
 
   RISK      SCOPE     ALGORITHM     BITS  EXPIRES  ASSET
   HIGH      owned     ECDSA P-256   256   -        ~/.ssh/known_hosts [203.0.113.10]
-            ECDSA P-256 is quantum-vulnerable and has a published CA sunset in 2027-03
+            Quantum-vulnerable; NIST IR 8547 deprecates it from 2030
   MEDIUM    owned     Ed25519       256   -        ~/.ssh/id_ed25519  +1 more
             EdDSA is quantum-vulnerable but has no known classical weakness
 ```
 
-It walks `~/.ssh`, `~/.gnupg` and the system certificate stores, reads the public half of everything it finds, and grades it against NIST IR 8547 and the CA/Browser Forum sunset dates.
+(Sanitised: the host is in the documentation range, everything else is real output.)
+
+It walks `~/.ssh`, `~/.gnupg` and the system certificate stores, reads the public half of everything it finds, and grades it against dates that a published document actually states: NIST IR 8547 (deprecation in 2030, disallowed in 2035) and NSA CNSA 2.0 (2030 and 2033).
 
 A few design decisions, since they are the interesting part:
 
@@ -110,6 +112,16 @@ A few design decisions, since they are the interesting part:
 **The score is capped by your worst finding.** My first version averaged everything. One RSA-1024 next to ninety-nine ML-KEM keys scored 99% — a number that says "nearly done" while the one key you must rotate today is still sitting there. Now any critical finding caps the score at 25%. I only found this because I wrote the README claim first and then measured it.
 
 **Exit code 2 when nothing was scanned.** A path that does not exist is an error, not a clean bill of health. An empty directory is a legitimate zero.
+
+## A deadline I had to delete
+
+When I first wrote this, the tool told users that ECDSA P-256 certificates had "a published CA sunset in 2027-03" — that Chrome would stop trusting P-256 CAs then.
+
+It does not. I went to the Chromium post-quantum authentication roadmap (David Benjamin and Joe DeBlasio's document) and read the source rather than a summary: the only year anywhere in it is its own publication date, and the stage that would require post-quantum TLS keys is described as **"far-future"** with no timeline at all.
+
+So the date came from somewhere else — chatter, a half-remembered headline — and I had shipped it into a tool whose entire job is telling people which key to rotate first. That is the worst kind of bug in a security tool: not a crash, just a confident number that nobody can check.
+
+It is gone now. The only deadlines it reports are ones with a citable source, and the README lists the source next to each date. If you spot a date without one, that is a bug and I want the issue.
 
 ## What it does not do
 
