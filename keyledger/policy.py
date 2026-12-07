@@ -33,12 +33,18 @@ READY_ALGORITHMS = ("ML-KEM", "ML-DSA", "SLH-DSA")
 
 # Public, checkable migration milestones.  Kept as data so the report can cite
 # them without hard-coding prose in three places.
+#
+# Only dates that a published document actually states belong here.  An earlier
+# version of this list carried "2027-03, Chrome stops trusting ECDSA P-256 CA
+# certificates"; the Chromium post-quantum authentication roadmap
+# (chromium-security/post-quantum-auth-roadmap) gives no such date and calls its
+# final stage "far-future".  A tool that tells you what to rotate cannot invent
+# deadlines, so the entry is gone and NIST IR 8547 replaced it.
 DEADLINES = [
-    ("2027-03", "Chrome root program stops trusting ECDSA P-256 CA certificates"),
-    ("2027", "Cloudflare completes its post-quantum transition"),
+    ("2030", "NIST IR 8547: classical public-key algorithms deprecated"),
     ("2030", "NSA CNSA 2.0: new national-security systems must be quantum-resistant"),
     ("2033", "NSA CNSA 2.0: all national-security systems migrated"),
-    ("2035", "Widely cited end date for classical public-key cryptography"),
+    ("2035", "NIST IR 8547: classical public-key algorithms disallowed"),
 ]
 
 
@@ -117,9 +123,9 @@ def classify_key(algorithm: str, bits: int | None) -> Verdict:
             return Verdict(
                 "high",
                 "vulnerable",
-                "ECDSA P-256 is quantum-vulnerable and has a published CA sunset in 2027-03",
+                "Quantum-vulnerable; NIST IR 8547 deprecates it from 2030",
                 "Move transport to a hybrid KEX now; reissue certificates on a PQC-ready CA.",
-                "2027-03",
+                "2030",
             )
         return Verdict(
             "medium",

@@ -160,10 +160,20 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(policy.classify_key("RSA", 2048).risk, "high")
         self.assertEqual(policy.classify_key("RSA", 4096).risk, "medium")
 
-    def test_p256_carries_the_2027_deadline(self):
+    def test_p256_deadline_comes_from_a_published_standard(self):
+        """P-256 must not carry an invented CA sunset date.
+
+        An earlier version reported "2027-03, Chrome stops trusting ECDSA P-256
+        CA certificates".  The Chromium PQ authentication roadmap states no such
+        date -- its final stage is explicitly "far-future" -- so the deadline is
+        now NIST IR 8547's 2030 deprecation window.
+        """
         from keyledger import policy
 
-        self.assertEqual(policy.classify_key("ECDSA P-256", 256).deadline, "2027-03")
+        verdict = policy.classify_key("ECDSA P-256", 256)
+        self.assertEqual(verdict.deadline, "2030")
+        self.assertNotIn("2027", verdict.reason)
+        self.assertIn("8547", verdict.reason)
 
     def test_sha1_signature_is_critical(self):
         from keyledger import policy

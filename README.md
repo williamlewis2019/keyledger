@@ -10,31 +10,42 @@
 ```console
 $ keyledger
 
-KeyLedger  v0.1.0  9 assets  7 files  readiness 56%
+KeyLedger  v0.1.0  7 assets  7 files  readiness 50%
 
   RISK      SCOPE     ALGORITHM     BITS  EXPIRES  ASSET
   HIGH      owned     ECDSA P-256   256   -        ~/.ssh/known_hosts [111.91.17.248]
-            ECDSA P-256 is quantum-vulnerable and has a published CA sunset in 2027-03
-  MEDIUM    owned     Ed25519       256   -        ~/.ssh/alma_sg
+            Quantum-vulnerable; NIST IR 8547 deprecates it from 2030
+  MEDIUM    owned     Ed25519       256   -        ~/.ssh/alma_sg  +1 more
+            EdDSA is quantum-vulnerable but has no known classical weakness
+  MEDIUM    owned     Ed25519       256   -        ~/.ssh/known_hosts [192.168.68.97]  +1 more
+  MEDIUM    owned     Ed25519       256   -        ~/.ssh/known_hosts [111.91.17.248]  +1 more
   MEDIUM    owned     RSA           3072  -        ~/.ssh/known_hosts [111.91.17.248]
-  MEDIUM    owned     Ed25519       256   -        ~/.ssh/vps_huawei_sg
+            Larger RSA is still broken by Shor's algorithm; size buys no quantum safety
+  MEDIUM    owned     Ed25519       256   -        ~/.ssh/known_hosts [[172.241.7.149]:25202]
+            EdDSA is quantum-vulnerable but has no known classical weakness
+  MEDIUM    owned     Ed25519       256   -        ~/.ssh/vps_huawei_sg  +1 more
 
-  1 high  ·  8 medium
-
-  transport  hybrid KEX available  mlkem768x25519-sha256
-  OpenSSH_10.5p1, OpenSSL 3.5.9
+  1 high  ·  6 medium
 ```
 
 ---
 
 ## Why this exists
 
-Every key you own — SSH, GPG, TLS — is built on RSA, ECDSA, or Ed25519. All three fall to Shor's algorithm. That is not a 2035 problem any more:
+Every key you own — SSH, GPG, TLS — is built on RSA, ECDSA, or Ed25519. All three fall to Shor's algorithm. The published timelines are:
 
-- **2027-03** — Chrome stops trusting ECDSA P-256 CA certificates
-- **2027** — Cloudflare completes its post-quantum transition
-- **2030** — NSA CNSA 2.0 deadline for new national-security systems
-- **2033** — CNSA 2.0 deadline for everything
+- **2030** — NIST IR 8547 deprecates classical public-key algorithms; CNSA 2.0 deadline for new national-security systems
+- **2033** — CNSA 2.0 deadline for every national-security system
+- **2035** — NIST IR 8547 disallows classical public-key algorithms
+
+**Where these dates come from.** Only documented milestones are listed, and each one names its source:
+
+| Date | Source |
+| --- | --- |
+| 2030 / 2035 | [NIST IR 8547](https://csrc.nist.gov/pubs/ir/8547/ipd), *Transition to Post-Quantum Cryptography Standards* |
+| 2030 / 2033 | NSA CNSA 2.0 |
+
+There is no published date for a browser dropping ECDSA P-256 certificate authorities. The Chromium post-quantum authentication roadmap describes its final stage as "far-future" and gives no year, so KeyLedger does not invent one. If a date is not in a source document, it is not in this tool.
 
 Meanwhile the tools that exist scan *external* TLS endpoints. [arewepostquantum.com](https://arewepostquantum.com) has already swept tens of thousands of public hosts for free. Nobody tells you what is on **your own machine**, in **your own keyring**, behind **your own firewall** — and that is exactly the part you have to migrate yourself.
 
@@ -118,7 +129,7 @@ The fingerprints match because the public half was never encrypted. This is not 
 | Risk | Applies to |
 | --- | --- |
 | **critical** | RSA < 2048, DSA, ECDSA P-192/P-224, MD5/SHA-1 signatures |
-| **high** | RSA-2048, ECDSA P-256 (the 2027-03 CA sunset) |
+| **high** | RSA-2048, ECDSA P-256 (deprecated 2030, disallowed 2035 under NIST IR 8547) |
 | **medium** | RSA ≥ 3072, ECDSA P-384/P-521, Ed25519, X25519 |
 | **none** | ML-KEM, ML-DSA, SLH-DSA |
 | **unknown** | An algorithm this version does not recognise |

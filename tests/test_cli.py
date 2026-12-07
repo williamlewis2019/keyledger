@@ -189,7 +189,7 @@ class CliTests(unittest.TestCase):
     def test_deadlines(self):
         result = run("deadlines")
         self.assertEqual(result.returncode, 0)
-        self.assertIn("2027-03", result.stdout)
+        self.assertIn("NIST IR 8547", result.stdout)
 
     def test_help_is_not_empty(self):
         result = run("--help")
