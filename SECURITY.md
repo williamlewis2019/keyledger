@@ -30,7 +30,7 @@ model below is short on purpose.
 
 ## Reporting a vulnerability
 
-Open a [private security advisory](https://github.com/keyledger/keyledger/security/advisories/new)
+Open a [private security advisory](https://github.com/williamlewis2019/keyledger/security/advisories/new)
 rather than a public issue.
 
 Please include:

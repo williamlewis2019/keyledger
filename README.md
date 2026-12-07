@@ -60,7 +60,7 @@ pipx install keyledger
 Or from source, with no dependencies at all:
 
 ```console
-git clone https://github.com/keyledger/keyledger
+git clone https://github.com/williamlewis2019/keyledger
 cd keyledger
 python -m keyledger
 ```
@@ -215,7 +215,7 @@ The tests cross-check every parse against OpenSSL and `ssh-keygen` rather than a
 
 ## License
 
-MIT. The scanner stays free. If your team needs a dashboard, per-team inventory history, or a signed compliance report, that is the paid tier — [tell me what you need](https://github.com/keyledger/keyledger/issues).
+MIT. The scanner stays free. If your team needs a dashboard, per-team inventory history, or a signed compliance report, that is the paid tier — [tell me what you need](https://github.com/williamlewis2019/keyledger/issues).
 
 ---
 

@@ -440,7 +440,7 @@ def render_sarif(inventory: Inventory, include_below: str = "medium") -> str:
                 "id": "KL_" + level.upper(),
                 "name": "KeyLedger" + level.title(),
                 "shortDescription": {"text": "%s post-quantum risk" % level},
-                "helpUri": "https://github.com/keyledger/keyledger#readme",
+                "helpUri": "https://github.com/williamlewis2019/keyledger#readme",
                 "properties": {"tags": ["security", "cryptography", "post-quantum"]},
             }
         )
@@ -484,7 +484,7 @@ def render_sarif(inventory: Inventory, include_below: str = "medium") -> str:
                     "driver": {
                         "name": "KeyLedger",
                         "version": __version__,
-                        "informationUri": "https://github.com/keyledger/keyledger",
+                        "informationUri": "https://github.com/williamlewis2019/keyledger",
                         "rules": rules,
                     }
                 },

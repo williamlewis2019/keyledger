@@ -14,7 +14,7 @@ does not silently skip. A missing finding is a lie; an `unknown` is honest.
 ## Getting set up
 
 ```console
-git clone https://github.com/keyledger/keyledger
+git clone https://github.com/williamlewis2019/keyledger
 cd keyledger
 python -m unittest discover -s tests -v
 ```
