@@ -163,7 +163,9 @@ class Certificate:
     def days_left(self) -> int | None:
         if self.not_after is None:
             return None
-        return (self.not_after - _dt.datetime.now()).days
+        # not_after is naive UTC; compare against naive UTC, never local time.
+        now = _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
+        return (self.not_after - now).days
 
     @property
     def expired(self) -> bool:

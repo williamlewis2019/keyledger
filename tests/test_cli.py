@@ -146,6 +146,24 @@ class CliTests(unittest.TestCase):
         payload = json.loads(result.stdout)
         self.assertEqual(payload["summary"]["assets"], 0, "fixtures should be excluded")
 
+
+    def test_badge_is_valid_xml_with_hostile_labels(self):
+        """A label containing quotes or angle brackets must not break the SVG."""
+        import xml.etree.ElementTree as ET
+
+        from keyledger.badge import render_badge
+
+        for label, message in [
+            ("keyledger", "50% PQC ready"),
+            ('a<b>&"c', 'x"y'),
+            ("it's", 'a"b'),
+            ("正常", "100%"),
+        ]:
+            with self.subTest(label=label):
+                svg = render_badge(50, label=label, message=message)
+                root = ET.fromstring(svg)  # raises on malformed XML
+                self.assertEqual(root.get("aria-label"), "%s: %s" % (label, message))
+
     def test_bare_path_implies_scan(self):
         result = run(str(FIXTURES), "--no-transport")
         self.assertEqual(result.returncode, 0, result.stderr)

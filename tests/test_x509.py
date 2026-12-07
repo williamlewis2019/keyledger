@@ -187,5 +187,40 @@ class PolicyTests(unittest.TestCase):
         self.assertEqual(verdict.risk, "unknown")
 
 
+class ExpiryTimezoneTests(unittest.TestCase):
+    """Timestamps are naive UTC. Comparing them to local time is an 8-hour
+    error in UTC+8, enough to call a live certificate expired."""
+
+    def test_certificate_expiring_in_hours_is_not_expired(self):
+        import datetime as dt
+
+        from keyledger import x509
+
+        certificate = x509.Certificate()
+        certificate.not_after = dt.datetime.now(dt.timezone.utc).replace(
+            tzinfo=None
+        ) + dt.timedelta(hours=4)
+        self.assertFalse(certificate.expired, "4 hours left is not expired")
+        self.assertEqual(certificate.days_left, 0)
+
+    def test_asset_expiring_in_hours_is_not_expired(self):
+        import datetime as dt
+
+        from keyledger.model import Asset, utcnow
+
+        asset = Asset(path="x", kind="x509", expires=utcnow() + dt.timedelta(hours=4))
+        self.assertFalse(asset.expired)
+        self.assertEqual(asset.days_left, 0)
+
+    def test_recently_expired_is_detected(self):
+        import datetime as dt
+
+        from keyledger.model import Asset, utcnow
+
+        asset = Asset(path="x", kind="x509", expires=utcnow() - dt.timedelta(hours=1))
+        self.assertTrue(asset.expired)
+        self.assertEqual(asset.days_left, -1)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

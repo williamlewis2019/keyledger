@@ -9,6 +9,17 @@ __all__ = ["Asset", "RISK_ORDER", "risk_rank", "Inventory"]
 
 RISK_ORDER = ["critical", "high", "medium", "low", "none", "unknown"]
 
+
+def utcnow() -> _dt.datetime:
+    """Naive UTC 'now'.
+
+    Every timestamp this package parses (X.509 validity, GPG expiry) is naive
+    UTC.  Comparing those against ``datetime.now()`` silently compares against
+    local time -- an eight-hour error in UTC+8, which is enough to call a
+    certificate with four hours left "expired yesterday".
+    """
+    return _dt.datetime.now(_dt.timezone.utc).replace(tzinfo=None)
+
 _RANK = {name: index for index, name in enumerate(RISK_ORDER)}
 
 
@@ -53,7 +64,7 @@ class Asset:
     def days_left(self) -> int | None:
         if self.expires is None:
             return None
-        return (self.expires - _dt.datetime.now()).days
+        return (self.expires - utcnow()).days
 
     @property
     def expired(self) -> bool:

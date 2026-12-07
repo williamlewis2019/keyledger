@@ -2,9 +2,14 @@
 
 from __future__ import annotations
 
-from xml.sax.saxutils import escape
+from xml.sax.saxutils import escape, quoteattr
 
 __all__ = ["render_badge", "COLOR_SCALE"]
+
+
+def _attr(text: str) -> str:
+    """Escape for an XML attribute *including* the surrounding quotes."""
+    return quoteattr(text)
 
 # Red -> amber -> green, keyed by readiness band.
 COLOR_SCALE = [
@@ -48,10 +53,20 @@ def render_badge(readiness: int, label: str = "keyledger", message: str | None =
     message_width = _text_width(message) + pad * 2
     total_width = label_width + message_width
 
+    # Attribute values need quoteattr (escape alone leaves a bare " which
+    # breaks the SVG); text nodes only need escape.  Build the attribute from
+    # escaped pieces so nothing is escaped twice -- "&amp;lt;" would be read
+    # aloud by a screen reader as "ampersand l t".
+    # quoteattr escapes &, <, > itself and picks a quote character that avoids
+    # escaping the one already inside the text.  Feeding it pre-escaped text
+    # would produce "&amp;lt;" and a screen reader would read the entity aloud.
+    aria_label = quoteattr("%s: %s" % (label, message))
+    title = escape("%s: %s" % (label, message))
+
     return (
         f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_width}" height="20" '
-        f'role="img" aria-label="{escape(label)}: {escape(message)}">'
-        f"<title>{escape(label)}: {escape(message)}</title>"
+        f"role=\"img\" aria-label={aria_label}>"
+        f"<title>{title}</title>"
         "<linearGradient id=\"s\" x2=\"0\" y2=\"100%\">"
         '<stop offset="0" stop-color="#bbb" stop-opacity=".1"/>'
         '<stop offset="1" stop-opacity=".1"/>'

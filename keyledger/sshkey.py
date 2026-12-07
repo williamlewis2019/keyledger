@@ -149,34 +149,76 @@ def parse_public_blob(blob: bytes) -> SSHKey:
 
 
 def parse_public_line(line: str, source: str = "public") -> SSHKey:
-    """Decode one ``<type> <base64> [comment]`` line."""
+    """Decode one public-key line, tolerating ``authorized_keys`` options.
+
+    An ``authorized_keys`` entry frequently looks like::
+
+        command="/usr/bin/backup --fast",no-pty,from="10.0.0.0/8" ssh-ed25519 AAAA... backup@host
+
+    Splitting on the first two fields would hand ``command="..."`` to the
+    base64 decoder and drop the line.  Instead we scan for the first adjacent
+    pair where a plausible key type is followed by a blob that actually
+    decodes to that same key type.  Option values that contain spaces are
+    harmless: none of those fragments look like a key type, so the scan
+    steps over them.
+    """
     text = line.strip()
     if not text or text.startswith("#"):
         raise SSHError("blank or comment line")
 
-    parts = text.split(None, 2)
-    if len(parts) < 2:
+    tokens = text.split()
+    if len(tokens) < 2:
         raise SSHError("not a public key line")
 
-    if parts[0].startswith("@"):  # known_hosts marker
-        parts = text.split(None, 3)[1:]
-        if len(parts) < 2:
-            raise SSHError("truncated marked line")
+    # Drop a known_hosts / authorized_keys marker such as @cert-authority.
+    if tokens[0].startswith("@"):
+        tokens = tokens[1:]
 
-    key_type = parts[0]
+    start = _find_key_pair(tokens)
+    if start is None:
+        raise SSHError("no decodable key in line")
+
+    key_type = tokens[start]
+    payload = tokens[start + 1]
     try:
-        blob = base64.b64decode(parts[1], validate=True)
+        blob = base64.b64decode(payload, validate=True)
     except (binascii.Error, ValueError) as exc:
         raise SSHError("invalid base64 payload") from exc
 
     key = parse_public_blob(blob)
     if key.key_type != key_type:
-        # Trust the blob, but keep the mismatch visible.
         key.extra["declared_type"] = key_type
-    if len(parts) > 2:
-        key.comment = parts[2].strip()
+    remainder = tokens[start + 2 :]
+    if remainder:
+        key.comment = " ".join(remainder).strip()
     key.source = source
     return key
+
+
+def _looks_like_key_type(token: str) -> bool:
+    if token in KEY_TYPES:
+        return True
+    # Forward-compatible: accept unknown ssh-*/ecdsa-*/sk-* names rather than
+    # discarding a key we simply have not seen yet.
+    return token.startswith(("ssh-", "ecdsa-", "sk-"))
+
+
+def _find_key_pair(tokens: list[str]) -> int | None:
+    """Index of the token that starts ``<key-type> <base64>``."""
+    for index in range(len(tokens) - 1):
+        if not _looks_like_key_type(tokens[index]):
+            continue
+        try:
+            blob = base64.b64decode(tokens[index + 1], validate=True)
+        except (binascii.Error, ValueError):
+            continue
+        try:
+            key = parse_public_blob(blob)
+        except SSHError:
+            continue
+        if key.key_type == tokens[index]:
+            return index
+    return None
 
 
 def fingerprint(blob: bytes) -> str:
