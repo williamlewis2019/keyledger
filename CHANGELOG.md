@@ -4,6 +4,21 @@ All notable changes to this project are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.2] — 2026-12-07
+
+Corrects broken links in the documentation. No code or API changes.
+
+### Fixed
+
+- **The README told readers to clone a repository that does not exist.**
+  `git clone https://github.com/keyledger/keyledger` has never existed, so
+  anyone installing from source failed on their very first command. The same
+  dead path was in `CONTRIBUTING.md`, `SECURITY.md` and both SARIF URIs
+  (`helpUri`, `informationUri`) — so every SARIF report the tool emitted
+  shipped a help link that went nowhere.
+- **Regression test** `tests/test_repo_links.py` fails if the dead path comes
+  back. The dead URL survived three releases because nothing checked it.
+
 ## [0.1.1] — 2026-12-07
 
 Corrects a factual error in the risk data. No API changes.
@@ -64,3 +79,4 @@ First public release.
 
 [0.1.0]: https://github.com/williamlewis2019/keyledger/releases/tag/v0.1.0
 [0.1.1]: https://github.com/williamlewis2019/keyledger/releases/tag/v0.1.1
+[0.1.2]: https://github.com/williamlewis2019/keyledger/releases/tag/v0.1.2

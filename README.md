@@ -10,7 +10,7 @@
 ```console
 $ keyledger
 
-KeyLedger  v0.1.1  7 assets  7 files  readiness 50%
+KeyLedger  v0.1.2  7 assets  13 files  readiness 50%
 
   RISK      SCOPE     ALGORITHM     BITS  EXPIRES  ASSET
   HIGH      owned     ECDSA P-256   256   -        ~/.ssh/known_hosts [111.91.17.248]
@@ -26,6 +26,11 @@ KeyLedger  v0.1.1  7 assets  7 files  readiness 50%
   MEDIUM    owned     Ed25519       256   -        ~/.ssh/vps_huawei_sg  +1 more
 
   1 high  ·  6 medium
+
+  transport  hybrid KEX available  mlkem768x25519-sha256
+  OpenSSH_10.5p1, OpenSSL 3.5.9 29 Sep 2026
+
+  note: gpg keyring contains no public keys
 ```
 
 ---
@@ -161,17 +166,19 @@ listed — you should know that your trust store contains SHA-1 roots — but
 `keyledger fix` will not tell you to reissue a root CA you do not own.
 
 ```console
-$ keyledger scan /etc/ssl/certs
+$ keyledger scan ./ssl/certs
 
-KeyLedger  v0.1.0  2 assets  2 files  readiness 100%
+KeyLedger  v0.1.2  1 assets  1 files  readiness 100%
 
-  RISK      SCOPE      ALGORITHM  BITS  EXPIRES  ASSET
-  CRITICAL  inherited  bundle     -     -        /etc/ssl/certs/ca-certificates.crt
-            SHA-1 signatures are rejected by every major trust store
+  RISK      SCOPE      ALGORITHM  BITS  EXPIRES     ASSET
+  CRITICAL  inherited  RSA        2048  2027-12-07  ./ssl/certs/ca-certificates.crt
+            SHA-1 signatures are rejected by every major trust store; CA certificate (signing authority)
 
-  2 critical
-  2 inherited asset(s) excluded from the readiness score
+  1 critical
+  1 inherited asset(s) excluded from the readiness score
 ```
+
+*Real output from a SHA-1 self-signed certificate built with `openssl req -x509 -sha1`; the directory prefix is shortened for readability.*
 
 Read that as: *your* migration is on track; the upstream trust store is not
 your problem to fix.
