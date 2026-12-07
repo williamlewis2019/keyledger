@@ -130,6 +130,22 @@ class CliTests(unittest.TestCase):
             self.assertIn(algorithm, result.stdout, "algorithm name was truncated")
         self.assertNotIn("ECDSA P-…", result.stdout)
 
+
+    def test_exclude_skips_matching_paths(self):
+        """Deliberately weak test fixtures must be excludable from a real scan."""
+        without = run("scan", str(FIXTURES), "--json", "--no-transport")
+        self.assertGreater(json.loads(without.stdout)["summary"]["assets"], 0)
+
+        excluded = run("scan", str(FIXTURES), "--json", "--no-transport", "--exclude", "*.crt")
+        payload = json.loads(excluded.stdout)
+        self.assertEqual(payload["summary"]["assets"], 0)
+        self.assertGreater(payload["summary"]["files_excluded"], 0)
+
+    def test_exclude_accepts_substring(self):
+        result = run("scan", str(ROOT), "--json", "--no-transport", "--exclude", "tests/fixtures")
+        payload = json.loads(result.stdout)
+        self.assertEqual(payload["summary"]["assets"], 0, "fixtures should be excluded")
+
     def test_bare_path_implies_scan(self):
         result = run(str(FIXTURES), "--no-transport")
         self.assertEqual(result.returncode, 0, result.stderr)

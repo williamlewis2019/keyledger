@@ -61,6 +61,7 @@ keyledger scan --markdown -o report.md       # a report you can send to someone
 keyledger scan --sarif -o keyledger.sarif    # upload to GitHub code scanning
 keyledger scan --badge -o badge.svg          # readiness badge for your README
 keyledger scan --fail-on high                # CI gate: exit 1 on high or worse
+keyledger scan . --exclude vendor --exclude '*.pem'   # skip paths
 keyledger fix                                # print the migration commands
 keyledger deadlines                          # the dates, in one place
 ```

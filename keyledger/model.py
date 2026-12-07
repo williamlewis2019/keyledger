@@ -73,6 +73,7 @@ class Inventory:
     notes: list[str] = field(default_factory=list)
     errors: list[tuple[str, str]] = field(default_factory=list)
     scanned_files: int = 0
+    excluded: int = 0
 
     def counts(self) -> dict[str, int]:
         counts = dict.fromkeys(RISK_ORDER, 0)

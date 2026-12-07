@@ -129,6 +129,7 @@ def render_table(
         "v" + __version__,
         "%d assets" % len(inventory.assets),
         "%d files" % inventory.scanned_files,
+        *(["%d excluded" % inventory.excluded] if inventory.excluded else []),
         readiness_text,
     ]
     lines.append("  ".join(headline))
@@ -288,6 +289,7 @@ def _summary(inventory: Inventory) -> dict:
     return {
         "assets": len(inventory.assets),
         "files_scanned": inventory.scanned_files,
+        "files_excluded": inventory.excluded,
         "readiness": inventory.readiness(),
         "readiness_all_scopes": inventory.readiness(scope=None),
         "worst": inventory.worst(),

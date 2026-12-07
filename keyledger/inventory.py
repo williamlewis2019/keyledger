@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import datetime as _dt
+import fnmatch
 import os
 import shutil
 import subprocess
@@ -407,12 +408,29 @@ def _scan_gpg(inventory: Inventory):
 # ---------------------------------------------------------------------------
 
 
+def _matches_exclude(path: Path, patterns: list[str]) -> bool:
+    """Substring or glob match against the path and its name."""
+    if not patterns:
+        return False
+    text = str(path).replace("\\", "/")
+    name = path.name
+    for pattern in patterns:
+        candidate = pattern.replace("\\", "/")
+        if fnmatch.fnmatch(name, candidate) or fnmatch.fnmatch(text, candidate):
+            return True
+        if candidate in text:
+            return True
+    return False
+
+
 def scan(
     roots: list[Path] | None = None,
     max_file_bytes: int = MAX_FILE_BYTES,
     include_gpg: bool = True,
+    exclude: list[str] | None = None,
 ) -> Inventory:
     inventory = Inventory()
+    exclude = exclude or []
     explicit = roots is not None
     roots = roots if roots else default_roots()
 
@@ -432,6 +450,10 @@ def scan(
             if resolved in seen_paths:
                 continue
             seen_paths.add(resolved)
+
+            if _matches_exclude(path, exclude):
+                inventory.excluded += 1
+                continue
 
             try:
                 size = path.stat().st_size

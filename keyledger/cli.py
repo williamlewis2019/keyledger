@@ -83,6 +83,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="none",
         help="exit 1 when any finding is at or above this level (default: none)",
     )
+    scan.add_argument(
+        "--exclude",
+        action="append",
+        metavar="PATTERN",
+        help="skip paths matching a glob or substring (repeatable)",
+    )
     scan.add_argument("--no-gpg", action="store_true", help="skip the OpenPGP keyring")
     scan.add_argument("--no-transport", action="store_true", help="skip the SSH transport check")
     scan.add_argument("--no-reason", action="store_true", help="one line per asset")
@@ -99,6 +105,12 @@ def build_parser() -> argparse.ArgumentParser:
         default="medium",
         help="include findings at or above this level (default: medium)",
     )
+    fix.add_argument(
+        "--exclude",
+        action="append",
+        metavar="PATTERN",
+        help="skip paths matching a glob or substring (repeatable)",
+    )
     fix.add_argument("--no-gpg", action="store_true", help="skip the OpenPGP keyring")
     fix.add_argument("-o", "--out", type=Path, help="write the plan to a file")
     fix.add_argument("--no-color", action="store_true", help="disable ANSI colour")
@@ -109,6 +121,12 @@ def build_parser() -> argparse.ArgumentParser:
     badge.add_argument("paths", nargs="*", type=Path, help="paths to scan")
     badge.add_argument("-o", "--out", type=Path, help="write the badge to a file")
     badge.add_argument("--label", default="keyledger", help="left-hand label (default: keyledger)")
+    badge.add_argument(
+        "--exclude",
+        action="append",
+        metavar="PATTERN",
+        help="skip paths matching a glob or substring (repeatable)",
+    )
     badge.add_argument("--no-gpg", action="store_true", help="skip the OpenPGP keyring")
 
     subparsers.add_parser("deadlines", help="show published migration deadlines")
@@ -140,7 +158,11 @@ def _write(text: str, out: Path | None) -> None:
 
 def _scan(args) -> tuple:
     roots = [path.expanduser().resolve() for path in args.paths] or None
-    result = inventory_module.scan(roots, include_gpg=not getattr(args, "no_gpg", False))
+    result = inventory_module.scan(
+        roots,
+        include_gpg=not getattr(args, "no_gpg", False),
+        exclude=getattr(args, "exclude", None),
+    )
     transport = None
     if not getattr(args, "no_transport", False):
         transport = inventory_module.ssh_transport()

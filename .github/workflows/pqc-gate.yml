@@ -30,9 +30,11 @@ jobs:
         run: python -m pip install -e .
 
       - name: Scan the repository and the runner's SSH directory
+        # tests/fixtures contains deliberately weak certificates used to test
+        # the classifier; they are not project assets.
         run: |
-          keyledger scan . ~/.ssh --markdown -o pqc-report.md || true
-          keyledger scan . ~/.ssh --sarif -o keyledger.sarif || true
+          keyledger scan . ~/.ssh --exclude tests/fixtures --markdown -o pqc-report.md || true
+          keyledger scan . ~/.ssh --exclude tests/fixtures --sarif -o keyledger.sarif || true
 
       - name: Upload SARIF
         uses: github/codeql-action/upload-sarif@v3
