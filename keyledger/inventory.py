@@ -549,6 +549,10 @@ def _dispatch(path: Path, kind: str, inventory: Inventory):
         data = path.read_bytes()
         if b"-----BEGIN" in data:
             inventory.notes.append("unrecognised PEM block: %s" % path)
+        elif data.strip():
+            inventory.notes.append("no PEM block in %s" % path)
+        else:
+            inventory.notes.append("empty file skipped: %s" % path)
         return
 
 

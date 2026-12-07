@@ -98,8 +98,20 @@ class Inventory:
             counts[asset.pqc] = counts.get(asset.pqc, 0) + 1
         return counts
 
+    #: Score ceiling imposed by the single worst finding.  Without this, one
+    #: RSA-1024 next to ninety-nine post-quantum keys would average out to 99%
+    #: -- the exact failure the README promises does not happen.
+    CAP_BY_WORST = {
+        "critical": 25,
+        "high": 50,
+        "medium": 75,
+        "low": 95,
+        "unknown": 60,
+        "none": 100,
+    }
+
     def readiness(self, scope: str | None = "owned") -> int:
-        """0-100.  Weighted mean of per-asset readiness, worst-first.
+        """0-100.  Mean per-asset readiness, capped by the worst finding.
 
         An empty inventory scores 100 only if something was actually scanned.
         Scanning a path that does not exist is an unknown, not a pass.
@@ -110,9 +122,12 @@ class Inventory:
         assets = [a for a in self.assets if scope is None or a.scope == scope]
         if not assets:
             return 0 if self.errors else 100
+
         weights = {"none": 100, "unknown": 50, "low": 80, "medium": 60, "high": 25, "critical": 0}
-        total = sum(weights.get(asset.risk, 50) for asset in assets)
-        return int(round(total / len(assets)))
+        mean = sum(weights.get(asset.risk, 50) for asset in assets) / len(assets)
+        worst = min(assets, key=lambda a: risk_rank(a.risk)).risk
+        cap = self.CAP_BY_WORST.get(worst, 60)
+        return int(min(round(mean), cap))
 
     def worst(self, scope: str | None = "owned") -> str:
         assets = [a for a in self.assets if scope is None or a.scope == scope]

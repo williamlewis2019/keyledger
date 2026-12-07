@@ -65,7 +65,9 @@ class ReadinessScoringTests(unittest.TestCase):
         )
         result = self._inventory(owned, inherited)
         self.assertEqual(result.readiness(), 100)
-        self.assertEqual(result.readiness(scope=None), 50)
+        # Across all scopes the mean is 50, but the critical finding caps it
+        # at 25: a single critical asset must not average out of existence.
+        self.assertEqual(result.readiness(scope=None), 25)
         self.assertEqual(result.worst(), "none")
         self.assertEqual(result.worst(scope=None), "critical")
 
@@ -112,6 +114,41 @@ class FixPlanScopeTests(unittest.TestCase):
         paths = [step["asset"] for step in steps]
         self.assertIn("/home/u/.ssh/id_rsa", paths)
         self.assertNotIn("/etc/ssl/certs/ca-bundle.crt", paths)
+
+
+class ReadinessCapTests(unittest.TestCase):
+    """One critical asset must not be averaged away by a pile of good ones."""
+
+    def _inv(self, *assets):
+        from keyledger.model import Inventory
+
+        return Inventory(assets=list(assets))
+
+    def _assets(self, risk, count):
+        from keyledger.model import Asset
+
+        return [Asset(path="p%d" % i, kind="x", risk=risk) for i in range(count)]
+
+    def test_one_critical_cannot_hide_behind_ninety_nine_good_keys(self):
+        inventory = self._inv(*self._assets("critical", 1), *self._assets("none", 99))
+        self.assertLessEqual(inventory.readiness(), 25)
+
+    def test_one_high_cannot_hide(self):
+        inventory = self._inv(*self._assets("high", 1), *self._assets("none", 99))
+        self.assertLessEqual(inventory.readiness(), 50)
+
+    def test_clean_inventory_still_scores_100(self):
+        inventory = self._inv(*self._assets("none", 10))
+        self.assertEqual(inventory.readiness(), 100)
+
+    def test_score_is_monotonic_in_severity(self):
+        """Replacing one asset with something worse must never raise the score."""
+        order = ["none", "low", "medium", "high", "critical"]
+        scores = []
+        for risk in order:
+            inventory = self._inv(*self._assets(risk, 1), *self._assets("none", 20))
+            scores.append(inventory.readiness())
+        self.assertEqual(scores, sorted(scores, reverse=True), scores)
 
 
 if __name__ == "__main__":

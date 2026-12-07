@@ -101,7 +101,19 @@ $ keyledger scan ~/.ssh
 | **none** | ML-KEM, ML-DSA, SLH-DSA |
 | **unknown** | An algorithm this version does not recognise |
 
-Readiness is a weighted mean across all assets, so one RSA-1024 in the corner drags the score down instead of hiding behind forty Ed25519 keys.
+Readiness is the mean across all assets, **capped by the worst one**:
+
+| Worst finding | Score ceiling |
+| --- | --- |
+| critical | 25% |
+| high | 50% |
+| medium | 75% |
+| low | 95% |
+
+The cap matters. Without it, one RSA-1024 next to ninety-nine post-quantum
+keys averages out to 99% — a score that says "nearly done" while the one key
+that must be rotated today is still there. A single critical finding cannot
+be diluted by volume.
 
 ### Owned vs inherited
 

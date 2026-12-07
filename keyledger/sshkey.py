@@ -312,7 +312,7 @@ def _parse_pkcs_private(raw: bytes, path: str) -> SSHKey:
         elif algorithm == "Ed25519":
             bits = 256
         elif algorithm == "Ed448":
-            bits = 456
+            bits = 448  # curve name-value; 456 is the encoded byte length
 
         return SSHKey(
             key_type="",

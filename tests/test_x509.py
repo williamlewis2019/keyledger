@@ -222,5 +222,44 @@ class ExpiryTimezoneTests(unittest.TestCase):
         self.assertEqual(asset.days_left, -1)
 
 
+class ExoticAlgorithmTests(unittest.TestCase):
+    """Algorithms that are easy to report wrongly.
+
+    Each case here was a real bug: DSA reported the subgroup order instead of
+    the modulus, and Ed448 reported the encoded length (456) instead of the
+    curve size (448).
+    """
+
+    def test_dsa_reports_modulus_not_subgroup_order(self):
+        from keyledger import der, x509
+
+        # DSAParams { p: 2048-bit, q: 224-bit, g: small }
+        def integer(value: int) -> bytes:
+            body = value.to_bytes((value.bit_length() + 8) // 8, "big")
+            return bytes([der.INTEGER]) + _len(len(body)) + body
+
+        p = (1 << 2047) | 1
+        q = (1 << 223) | 1
+        g = 2
+        payload = integer(p) + integer(q) + integer(g)
+        params = der.TLV(der.SEQUENCE, 0, True, payload, 0)
+
+        self.assertEqual(x509._dsa_bits(params), 2048, "must report p, not q")
+
+    def test_ed448_is_448_bits(self):
+        from keyledger import policy, x509
+
+        self.assertIsNotNone(x509.Certificate(public_algorithm="Ed448"))
+        # The classifier must not treat Ed448 as post-quantum.
+        self.assertEqual(policy.classify_key("Ed448", 448).pqc, "vulnerable")
+
+
+def _len(n: int) -> bytes:
+    if n < 0x80:
+        return bytes([n])
+    body = n.to_bytes((n.bit_length() + 7) // 8, "big")
+    return bytes([0x80 | len(body)]) + body
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

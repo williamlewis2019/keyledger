@@ -254,13 +254,22 @@ def _ec_bits(bit_string: bytes) -> int | None:
 
 
 def _dsa_bits(params: TLV | None) -> int | None:
+    """Key size of a DSA key, in the same sense OpenSSL reports it.
+
+    DSAParams ::= SEQUENCE { p INTEGER, q INTEGER, g INTEGER }
+
+    ``q`` is the subgroup order (160/224/256 bits); ``p`` is the modulus and is
+    what every other tool calls the key size.  Reporting ``q`` would tell the
+    reader a 2048-bit key is 224 bits.
+    """
     if params is None:
         return None
     try:
         items = list(iter_tlv(params.value))
-        if len(items) >= 2:
-            q = int.from_bytes(items[1].value, "big")
-            return q.bit_length() or None
+        if len(items) >= 1:
+            p = int.from_bytes(items[0].value, "big")
+            if p > 0:
+                return p.bit_length()
     except DERError:
         return None
     return None
@@ -353,7 +362,10 @@ def parse_certificate(der_bytes: bytes, pem: str = "") -> Certificate:
     elif cert.public_algorithm == "DSA":
         cert.public_bits = _dsa_bits(key_params)
     elif cert.public_algorithm.startswith("Ed"):
-        cert.public_bits = 256 if cert.public_algorithm == "Ed25519" else 456
+        # Ed25519 keys are 32 bytes, Ed448 keys are 57 bytes (456 bits).
+        # Report the curve's name-value (448), which is what every other tool
+        # prints; 456 is the encoded length, not the key size.
+        cert.public_bits = 256 if cert.public_algorithm == "Ed25519" else 448
     elif cert.public_algorithm == "X25519":
         cert.public_bits = 256
     elif cert.public_algorithm == "X448":
